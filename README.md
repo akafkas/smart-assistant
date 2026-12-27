@@ -1,30 +1,30 @@
 # Smart Assistant
 
-An AI agent with a chat interface, built on the [OpenAI Agents SDK](https://github.com/openai/openai-agents-python). It decides for itself when to use its tools. It comes with two: one searches your own documents (retrieval-augmented generation, or RAG), and one sends email. [Adding your own](#add-a-tool) takes a Python function and a few labels.
+An AI agent with a chat interface, built on the [OpenAI Agents SDK](https://github.com/openai/openai-agents-python). The agent decides when to use its tools: one searches your documents (retrieval-augmented generation, or RAG), and one sends email. [Add your own](#add-a-tool) with a Python function and a few labels.
 
-You add text or files in one window, and a moment later you can ask about them in another. The app runs on your machine, and the model can be one from OpenAI or a local one through Ollama.
+Add text or files in one window and ask about them in another, seconds later. Smart Assistant runs on your machine, with a model from OpenAI or a local one through Ollama.
 
 ![A fact is added in the vector panel, and the chat then answers a question about it](docs/images/panel-to-chat.gif)
 
-- **Agent** with document search and email, open to more tools.
+- **Agent** with document search, email, and any tool you add.
 - **Chat** with answers that appear as they are written, the assistant's search steps, and voice input and output in English and Greek.
 - **Vector panel** for adding, uploading, editing, searching, and deleting the text the assistant can use.
-- **Ratings** for each answer and for each tool call, stored so that they can be analyzed later.
+- **Ratings** for each answer and for each tool call, stored for analysis.
 - **History** in Redis, PostgreSQL, or both.
 
 ## Philosophy and design
 
-A few ideas shaped most decisions in this code.
+Five principles shape the code.
 
 **Show what is really happening.** "Searching for…" appears when a search starts and changes when it ends. Tool steps are never simulated. The answer that is stored is exactly the text that was shown.
 
-**A failure should be visible or repaired, never silent.** If an answer cannot be saved, the chat says so. If Kafka or the embedding model is down, a new chunk is still saved, stays marked as not embedded, and is retried until it succeeds. A rating that cannot be saved goes back to what it was.
+**Failures are visible or repaired, never silent.** If an answer cannot be saved, the chat says so. If Kafka or the embedding model is down, a new chunk is still saved, stays marked as not embedded, and is retried until it succeeds. A rating that cannot be saved goes back to what it was.
 
-**Each store does the job it is good at.** LanceDB finds similar text, Kafka hands work to the background, Redis keeps recent history close, and PostgreSQL keeps what should last. By default PostgreSQL is not even needed.
+**Each store has one job.** LanceDB finds similar text, Kafka moves work to the background, Redis serves recent history, and PostgreSQL, which is optional, keeps the permanent record.
 
-**Keep it plain and easy to extend.** One Python backend, two frontends, and no framework on top of the agent SDK. A tool is an ordinary function. Once registered, its calls are timed, shown in the chat, stored, and open to ratings without further code.
+**Simple to read, simple to extend.** One Python backend, two frontends, and the agent SDK used directly. A tool is an ordinary function. Once registered, its calls are timed, shown in the chat, stored, and ready to be rated.
 
-**Collect feedback, do not act on it.** Ratings are kept as data. Nothing in the app trains on them or changes its behavior because of them.
+**Feedback is data.** Every rating is stored with the answer or tool call it belongs to, ready for analysis. The assistant's behavior changes only when you change it.
 
 ## How it works
 
@@ -45,15 +45,15 @@ flowchart LR
     API -- history, ratings --> PG[(PostgreSQL<br/>optional)]
 ```
 
-**Adding a document.** The backend splits it into chunks of 500 words that overlap by 50 and saves them at once. The embedding worker then gives each chunk its vector. Every open panel follows along over a WebSocket: new rows appear, ⏳ turns into ✅, and edits and deletions show up without reloading.
+**Adding a document.** The backend splits it into chunks of 500 words that overlap by 50 and saves them at once. The embedding worker then adds a vector to each chunk. Every open panel updates live over a WebSocket: new rows appear, ⏳ turns into ✅, and edits and deletions show up at once.
 
 ![Two panel windows: uploads, edits, and deletions in one appear in the other](docs/images/panel-live-sync.gif)
 
-**Asking a question.** The agent receives the last 20 messages of the conversation and chooses its next step: answer, or call a tool first. `document_search` returns the five closest chunks of your documents, and `send_email` sends a message if you have set that up. The agent's text and tool steps are streamed to the chat. When the answer is stored, the chat receives its ID and can offer the rating buttons.
+**Asking a question.** The agent receives the last 20 messages of the conversation and chooses its next step: answer, or call a tool first. `document_search` returns the five closest chunks of your documents, and `send_email` sends a message through your SMTP server. Text and tool steps stream to the chat. Once the answer is stored, the chat receives its ID and the rating buttons become active.
 
 ![An answer with its search step and rating buttons](docs/images/chat.png)
 
-[docs/FEEDBACK_SYSTEM_IMPLEMENTATION.md](docs/FEEDBACK_SYSTEM_IMPLEMENTATION.md) covers the database schema, the WebSocket events, the feedback API, and what happens when a store fails, with example queries.
+[docs/FEEDBACK_SYSTEM_IMPLEMENTATION.md](docs/FEEDBACK_SYSTEM_IMPLEMENTATION.md) covers the database schema, WebSocket events, feedback API, failure handling, and example queries.
 
 ## Add a tool
 
@@ -100,9 +100,9 @@ ollama pull granite4:3b
 ollama pull qwen3-embedding:0.6b
 ```
 
-In `.env`, remove the OpenAI block at the top, uncomment the Ollama block below it, and set `OPENAI_AGENTS_DISABLE_TRACING=1`. Any chat model that supports tools should work. `granite4:3b` is small and fast but weak in Greek; `gemma4:12b` handled both languages well. This was tested with Ollama 0.40.
+In `.env`, remove the OpenAI block at the top, uncomment the Ollama block below it, and set `OPENAI_AGENTS_DISABLE_TRACING=1`. You can use other chat models that support tools: `granite4:3b` is small, fast, and best for English, and `gemma4:12b` handles both English and Greek. Tested with Ollama 0.40.
 
-Vectors from different embedding models cannot be mixed. If you change the embedding model later, rename or delete the `data` folder first and add your documents again.
+Each `data` folder belongs to one embedding model. To switch models, start with a new folder: rename or delete `data`, then add your documents again.
 
 ### 2. Start the backend
 
@@ -132,7 +132,7 @@ Open the panel at <http://localhost:3000> and add some text or a file. When it s
 
 ### Stop
 
-Press Ctrl+C in the terminals, then run `docker compose stop`. PostgreSQL data is kept. Redis keeps history in memory only, so it is cleared.
+Press Ctrl+C in the terminals, then run `docker compose stop`. PostgreSQL data is kept. Redis stores history in memory and starts empty the next time.
 
 ### If a port is taken
 
@@ -141,7 +141,7 @@ Press Ctrl+C in the terminals, then run `docker compose stop`. PostgreSQL data i
 | 3000 | Vector panel | `npm run dev -- --port 3002`, and add the address to `CORS_ORIGINS` in `.env` |
 | 5173 | Chat | `npm run dev -- --port 5174`, and add the address to `CORS_ORIGINS` in `.env` |
 | 5432 | PostgreSQL | `POSTGRES_PORT` and the port in `PG_URL`, both in `.env` |
-| 6379, 8000, 9092, 9644 | Redis, backend, Redpanda | These need to be free |
+| 6379, 8000, 9092, 9644 | Redis, backend, Redpanda | Fixed |
 
 ## Options
 
@@ -162,7 +162,7 @@ Choose a mode in `.env`, set `POSTGRES_PASSWORD`, and use the same password in `
 docker compose up -d --wait smart-assistant-postgres
 ```
 
-To look inside:
+To query the data:
 
 ```bash
 docker exec -it smart-assistant-postgres psql -U chat -d chatdb
@@ -174,40 +174,41 @@ Or use pgAdmin at <http://localhost:5050>. Log in with the `PGADMIN_*` values fr
 docker compose --profile admin up -d smart-assistant-pgadmin
 ```
 
-The database password is set when the database is first created. Changing it in `.env` later does not change it there. To run migrations yourself, set `PG_AUTO_MIGRATE=false` and use `poetry run alembic upgrade head`.
+The database keeps the password it was created with; later changes in `.env` do not affect it. To run migrations yourself, set `PG_AUTO_MIGRATE=false` and use `poetry run alembic upgrade head`.
 
 ### Voice
 
-Voice output needs internet access. Voice input runs locally and needs `ffmpeg`, `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and a model at `~/.whispercpp/ggml-base-q8_0.bin`.
+Voice output uses Google's text-to-speech service. Voice input runs locally and needs `ffmpeg`, `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and a model at `~/.whispercpp/ggml-base-q8_0.bin`.
 
 ### Email
 
-Set the `SMTP_*` values and `FROM_ADDR` to let the assistant send email. It sends without asking for confirmation, so leave this off unless you want that.
+Set the `SMTP_*` values and `FROM_ADDR` to enable the email tool. The assistant sends messages directly, without a confirmation step.
 
 ## What leaves your machine
 
 - **With OpenAI:** your questions, recent messages, and the document text that is embedded or found by a search. The Agents SDK also sends a trace of each answer to OpenAI, unless you set `OPENAI_AGENTS_DISABLE_TRACING=1`.
-- **With Ollama** and tracing disabled: none of that.
+- **With Ollama** and tracing disabled: nothing. Questions, documents, and answers stay on your machine.
 - **With voice output on:** the text of each answer goes to Google's text-to-speech service.
 - **With `LOGFIRE_TOKEN` set:** logs go to Logfire, including search queries and email recipients.
 
 ## Deployment
 
-The app is developed to run locally and is not packaged for a server yet, but nothing about it is unusual: a FastAPI app, two web frontends, and services that run in containers. The addresses of Redis, PostgreSQL, the model, and the frontends are already settings. Before putting it on a server, you would need to:
+Smart Assistant runs locally out of the box. The addresses of Redis, PostgreSQL, the model, and the frontends are settings, and the supporting services already run in containers. To host it on a server:
 
-- add a login, because anyone who can reach the app can use it and change its documents
-- make the Kafka address a setting; it is `localhost:9092` in `producer.py` and `embedding_worker.py`
-- write a Dockerfile for the backend, and serve everything over HTTPS
-- send the chat's `/api` requests to the backend, which the development server does now
-- keep the `data` folder on permanent storage, and run a single backend process, because live updates and LanceDB are local to it
+- **Authentication:** add a login in front of the API and the WebSockets.
+- **Kafka address:** move `localhost:9092` from `producer.py` and `embedding_worker.py` into the settings.
+- **Packaging:** add a Dockerfile for the backend, and serve everything over HTTPS.
+- **Routing:** forward the chat's `/api` requests to the backend, as the Vite server does in development.
+- **Storage:** keep the `data` folder on a persistent volume, and run one backend process, which owns LanceDB and the live updates.
 
 ## Limitations
 
-- There is no login. The browser creates the user ID, so use this on your own machine and do not expose it to a network. The chat also works only on `localhost` or over HTTPS.
-- Reloading the chat starts a new conversation. Earlier ones stay stored but are not shown.
-- A document search briefly blocks the server, which other open chats can notice.
-- Tables in answers are shown as plain text.
-- Small local models sometimes answer without searching, or make things up.
+- **Single user:** there is no login, and the browser creates the user ID. Keep the app on your own machine until you add authentication.
+- **Browser access:** the chat needs `localhost` or HTTPS.
+- **Conversations:** every page load starts a new one. Earlier ones stay in storage and are not shown.
+- **Concurrency:** a document search pauses other requests while it runs.
+- **Formatting:** tables in answers appear as plain text.
+- **Models:** answer quality depends on the model. Small local ones sometimes skip the search or invent facts.
 
 ## Tests
 
@@ -218,7 +219,7 @@ poetry run pytest
 
 The tests never call a model provider or touch your data. PostgreSQL tests use a disposable database; set `TEST_PG_URL` to use another one, whose name must end in `_test`. The Redis test uses database 15, or `TEST_REDIS_URL`.
 
-A test fails when a service it needs is missing, so a passing run means that everything was tested. To skip those tests, name what you don't have:
+A passing run means everything was tested: a missing service fails its tests. To skip them instead, name the services:
 
 ```bash
 poetry run pytest --allow-missing=whisper,ffmpeg,internet,postgres,redis,kafka
