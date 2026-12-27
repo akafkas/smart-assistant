@@ -1,0 +1,53 @@
+[project]
+name = "smart-assistant"
+version = "0.1.0"
+description = "Assistant with document search, chat, and voice features"
+authors = [
+    {name = "Alexander Kafkas"}
+]
+readme = "README.md"
+requires-python = ">=3.10,<4.0"
+dependencies = [
+    "fastapi (>=0.115.12,<0.116.0)",
+    "uvicorn[standard] (>=0.34.2,<0.35.0)",
+    "lancedb (>=0.21.2,<0.22.0)",
+    "pydantic (>=2.11.3,<3.0.0)",
+    "openai (>=1.75.0,<2.0.0)",
+    "numpy (>=2.2.4,<3.0.0)",
+    "pandas (>=2.2.3,<3.0.0)",
+    "sqlalchemy[asyncio] (>=2.0.40,<3.0.0)",
+    "alembic (>=1.13.0,<2.0.0)",
+    "asyncpg (>=0.29.0,<0.31.0)",
+    "psycopg2-binary (>=2.9.0,<3.0.0)",
+    "confluent-kafka (>=2.10.0,<3.0.0)",
+    "aiokafka (>=0.12.0,<0.13.0)",
+    "python-multipart (>=0.0.20,<0.0.21)",
+    "pymupdf (>=1.25.5,<2.0.0)",
+    "openai-agents (>=0.0.12,<0.0.13)",
+    "structlog (>=25.3.0,<26.0.0)",
+    "logfire (>=3.14.1,<4.0.0)",
+    "redis (==5.0.3)",
+    "msgpack (>=1.1.0,<2.0.0)",
+    "gtts (>=2.5.4,<3.0.0)",
+    "python-dotenv (>=1.0,<2.0)",
+    "pydantic-settings (>=2.0,<3.0)"
+]
+
+[tool.poetry]
+packages = [{include = "vector_backend", from = "src"}]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+timeout = 60
+markers = ["requires(*services): the test needs these services, see tests/conftest.py"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.5"
+pytest-asyncio = "^0.26.0"
+httpx = "^0.28.1"
+fakeredis = "^2.28.1"
+pytest-timeout = "^2.3"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

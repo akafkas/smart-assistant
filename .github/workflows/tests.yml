@@ -1,0 +1,57 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pipx install poetry
+      - run: poetry install
+      - run: docker compose --profile test up -d --wait redis redpanda smart-assistant-postgres-test
+      # A missing service fails the run. Whisper is the one exception: it needs
+      # a local build and a model file.
+      - run: poetry run pytest --allow-missing=whisper -rs
+
+  chatbot:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui/chatbot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  vector-panel:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui/vector-panel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pipx install poetry
+      - run: poetry install --only main
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

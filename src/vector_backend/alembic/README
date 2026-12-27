@@ -1,0 +1,7 @@
+Migrations for the chat history tables. Run from the repository root:
+
+    poetry run alembic current
+    poetry run alembic history
+    poetry run alembic upgrade head
+
+The database URL comes from PG_URL (see vector_backend/config.py).
