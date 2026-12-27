@@ -8,6 +8,10 @@ export type Chunk = {
   doc_id?: string;
 };
 
+/**
+ * Helper: send a JSON request to the backend.
+ * @returns The parsed response. Rejects with the backend's message on an error status.
+ */
 async function request<T>(path: string, method = "GET", body?: object): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
@@ -18,16 +22,24 @@ async function request<T>(path: string, method = "GET", body?: object): Promise<
   return res.json();
 }
 
+/** Fetch all chunks. */
 export const listChunks = () => request<Chunk[]>("/chunks");
 
+/** Store a text as a new chunk and return it. */
 export const createChunk = (text: string) => request<Chunk>("/chunks/text", "POST", { text });
 
+/** Replace the text of a chunk and return the result. */
 export const updateChunk = (id: string, text: string) =>
   request<Chunk>(`/chunks/${id}`, "PUT", { text });
 
+/** Delete a chunk. */
 export const deleteChunk = (id: string) => request<object>(`/chunks/${id}`, "DELETE");
 
-// XMLHttpRequest, because fetch does not report upload progress.
+/**
+ * Upload a document. Uses XMLHttpRequest, because fetch does not report upload progress.
+ * @param onProgress - Receives the progress in percent.
+ * @returns Resolves when the document is stored. Rejects if the upload failed.
+ */
 export function uploadFile(file: File, onProgress: (percent: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const formData = new FormData();

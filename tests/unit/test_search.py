@@ -22,12 +22,14 @@ def embed(text: str) -> list[float]:
 
 @pytest.fixture(autouse=True)
 def documents(tmp_path, monkeypatch):
+    """Use an empty LanceDB and fake embeddings. Call it to add documents."""
     monkeypatch.chdir(tmp_path)                       # search reads ./data/lancedb
     monkeypatch.setattr(agent_module, "get_embedding", embed)
     monkeypatch.setattr(query, "get_embedding", embed)
     table = get_table()
 
     def add(*texts):
+        """Store each text as an embedded chunk."""
         for text in texts:
             [chunk] = split_text_to_chunks(text, "doc", "text")
             table.add([{**chunk.model_dump(), "vector": embed(text), "embedded": True}])

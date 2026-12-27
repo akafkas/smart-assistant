@@ -5,7 +5,13 @@ import StatusLine from './StatusLine';
 
 const FINISHED_ICONS = { completed: Check, failed: CircleAlert, cancelled: Ban };
 
-// canRate: the answer is stored, so its tool calls can be rated.
+/**
+ * The status line of one tool call, from running to finished.
+ * @param {object} props.tool - A tool call from chatReducer.
+ * @param {boolean} props.canRate - The answer is stored, so its tool calls can be rated.
+ * @param {object} props.feedback - The current rating, from useFeedback.
+ * @param {(rating: 1|-1) => void} props.onRate
+ */
 export default function ToolStatus({ tool, canRate, feedback, onRate }) {
   const { icon, motion, label } = toolDisplay(tool);
   const isRated = feedback.rating !== null || feedback.error;

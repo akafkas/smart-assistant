@@ -1,8 +1,13 @@
 import { useState } from "react";
 
+/**
+ * Form for adding a text as a new chunk.
+ * @param props.onAdd - Saves the text and resolves to whether that worked.
+ */
 export default function AddChunkForm({ onAdd }: { onAdd: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState("");
 
+  /** Add the text, and clear the form if it was saved. */
   const submit = async () => {
     const trimmed = text.trim();
     if (trimmed && (await onAdd(trimmed))) setText("");

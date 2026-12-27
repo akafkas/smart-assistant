@@ -19,16 +19,23 @@ const TRIGGER_SUGGESTIONS = {
   ]
 };
 
+/** Helper: the suggested questions for what has been typed so far. */
 const suggestionsFor = (input) =>
   Object.entries(TRIGGER_SUGGESTIONS)
     .filter(([trigger]) => input.toLowerCase().includes(trigger))
     .flatMap(([, suggestions]) => suggestions);
 
+/**
+ * Start screen with the first question and suggestions for it.
+ * @param {(text: string) => void} props.onSend
+ * @param {boolean} props.voiceInputEnabled
+ */
 export default function WelcomeScreen({ onSend, voiceInputEnabled }) {
   const [inputValue, setInputValue] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
 
+  /** Store the text and look up its suggestions. */
   const handleInputChange = (e) => {
     const value = e.target.value;
     setInputValue(value);
@@ -36,11 +43,13 @@ export default function WelcomeScreen({ onSend, voiceInputEnabled }) {
     setSelectedSuggestionIndex(-1);
   };
 
+  /** Send dictated text and clear the input. */
   const handleTranscript = (text) => {
     onSend(text);
     setInputValue("");
   };
 
+  /** Enter sends the selected suggestion or the text, arrow keys select, Escape closes the list. */
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();

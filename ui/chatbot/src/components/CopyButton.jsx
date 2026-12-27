@@ -1,8 +1,10 @@
 import { useState } from 'react';
 
+/** Button that copies a text and shows a check mark for two seconds. */
 export default function CopyButton({ text }) {
   const [copied, setCopied] = useState(false);
 
+  /** Copy the text. A failure is only logged, for example without clipboard permission. */
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(text);

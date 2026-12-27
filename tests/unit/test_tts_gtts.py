@@ -4,6 +4,7 @@ from vector_backend.voice import tts_gtts
 
 
 def is_mp3(data: bytes) -> bool:
+    """Helper: whether the data starts like an MP3 file."""
     return data.startswith(b"ID3") or (data[0] == 0xFF and data[1] & 0xE0 == 0xE0)
 
 

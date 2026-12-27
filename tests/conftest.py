@@ -37,6 +37,7 @@ TEST_REDIS_URL = os.getenv("TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
 def can_connect(host: str, port: int) -> bool:
+    """Helper: whether something accepts TCP connections at this address."""
     try:
         socket.create_connection((host, port), timeout=2).close()
         return True
@@ -57,10 +58,12 @@ CHECKS = {
 
 @lru_cache
 def is_available(service: str) -> bool:
+    """Helper: whether a service from CHECKS can be used. Each is checked once per run."""
     return CHECKS[service]()
 
 
 def require_service(config, service: str) -> None:
+    """Fail the test if a service is missing, or skip it if --allow-missing names the service."""
     if is_available(service):
         return
     if service in config.getoption("--allow-missing").split(","):
@@ -70,17 +73,20 @@ def require_service(config, service: str) -> None:
 
 
 def pytest_addoption(parser):
+    """Pytest hook: add the --allow-missing option."""
     parser.addoption("--allow-missing", default="", metavar="SERVICES",
                      help=f"comma-separated services whose tests may be skipped: {', '.join(CHECKS)}")
 
 
 def pytest_configure(config):
+    """Pytest hook: reject unknown service names in --allow-missing."""
     unknown = set(filter(None, config.getoption("--allow-missing").split(","))) - set(CHECKS)
     if unknown:
         raise pytest.UsageError(f"--allow-missing: unknown service {', '.join(sorted(unknown))}")
 
 
 def pytest_runtest_setup(item):
+    """Pytest hook: check the services named by a test's requires(...) marker."""
     for marker in item.iter_markers("requires"):
         for service in marker.args:
             require_service(item.config, service)
@@ -95,6 +101,7 @@ def kafka_requests(monkeypatch):
         flush=lambda timeout: 0))
 
     def chunk_ids():
+        """Return the chunk IDs requested so far, in order."""
         assert all(topic == "embedding_requests" for topic, _ in sent)
         return [message["chunk_id"] for _, message in sent]
     return chunk_ids
@@ -111,5 +118,6 @@ def lancedb_app(tmp_path):
 
 @pytest.fixture
 def client(lancedb_app, kafka_requests):
+    """HTTP client for the application, without a real Kafka or startup tasks."""
     # Unhandled errors become 500 responses, as they do for a real client.
     return TestClient(lancedb_app, raise_server_exceptions=False)

@@ -2,7 +2,10 @@ import { Mail, Search, Wrench } from 'lucide-react';
 
 const MAX_QUERY_LENGTH = 80;
 
-// Cuts after a whole word, unless there is only one very long word
+/**
+ * Helper: limit the length of a search text. Cuts after a whole word, unless there is
+ * only one very long word.
+ */
 const shorten = (text) =>
   text.length > MAX_QUERY_LENGTH
     ? `${text.slice(0, MAX_QUERY_LENGTH + 1).replace(/\s+\S*$/, '').slice(0, MAX_QUERY_LENGTH)}…`
@@ -37,6 +40,12 @@ const OTHER_TOOL = {
   cancelled: 'Stopped',
 };
 
+/**
+ * How to show a tool call to the user.
+ * @param {object} tool - name, status and query of the call.
+ * @returns {object} icon, motion (its movement while running), and label. Unknown tools
+ * get general ones.
+ */
 export function toolDisplay({ name, status, query }) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : OTHER_TOOL;
   return {

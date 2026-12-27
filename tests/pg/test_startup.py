@@ -19,6 +19,7 @@ def start(monkeypatch, tmp_path):
         monkeypatch.setattr(main, task, lambda app: asyncio.sleep(0))
 
     def run(**values):
+        """Start the application with these settings, call it once, and stop it."""
         settings = Settings(_env_file=None, dual_write_pg=False, read_source="pg", **values)
         monkeypatch.setattr(main, "settings", settings)
         monkeypatch.setattr(config, "settings", settings)      # read by alembic/env.py
@@ -28,6 +29,7 @@ def start(monkeypatch, tmp_path):
 
 
 def tables(url):
+    """Helper: names of all tables in the database."""
     return set(inspect(create_engine(sync_pg_url(url), poolclass=NullPool)).get_table_names())
 
 

@@ -1,8 +1,10 @@
 // Turns WebSocket events into the list of messages. One question produces a
 // user message and one answer; the answer holds its tool calls and its text.
 
+/** Helper: whether a message is an answer that is still being worked on. */
 const isActive = (message) => message.sender === 'bot' && message.status === 'active';
 
+/** Helper: the empty answer that is added together with a question. */
 const newAnswer = (clientId) => ({
   clientId,              // React key: exists before the backend's IDs and never changes
   sender: 'bot',
@@ -15,9 +17,11 @@ const newAnswer = (clientId) => ({
   error: null,
 });
 
+/** Helper: change the status of the tool call with this ID, and of no other. */
 const setToolStatus = (tools, toolCallId, status) =>
   tools.map((tool) => (tool.toolCallId === toolCallId ? { ...tool, status } : tool));
 
+/** Helper: end an answer with an error and mark its running tools as cancelled. */
 const fail = (answer, error) => ({
   ...answer,
   status: 'failed',
@@ -26,6 +30,7 @@ const fail = (answer, error) => ({
     tool.status === 'running' ? { ...tool, status: 'cancelled' } : tool),
 });
 
+/** Helper: apply one WebSocket event to the answer it belongs to. */
 function updateAnswer(answer, event) {
   if (event.type === 'tool_running') {
     const tool = {
@@ -47,13 +52,23 @@ function updateAnswer(answer, event) {
   return answer;
 }
 
-// The answer an event belongs to. The first event of an answer brings its
-// response_id; the backend answers questions in the order they were asked.
+/**
+ * Helper: the answer an event belongs to. The first event of an answer brings its
+ * response_id; the backend answers questions in the order they were asked.
+ */
 function findAnswer(messages, responseId) {
   const known = responseId && messages.find((m) => m.responseId === responseId);
   return known || messages.find((m) => isActive(m) && (!responseId || !m.responseId));
 }
 
+/**
+ * Reducer for the conversation. It never changes its input, and messages that an
+ * action does not affect stay the same objects.
+ * @param {object[]} messages
+ * @param {object} action - type 'asked' (a new question), 'received' (a WebSocket event)
+ * or 'disconnected'.
+ * @returns {object[]} The new messages.
+ */
 export function chatReducer(messages, action) {
   switch (action.type) {
     case 'asked': {
@@ -84,7 +99,11 @@ export function chatReducer(messages, action) {
   }
 }
 
-// What the assistant is doing: waiting, tool, drafting, answering or done.
+/**
+ * What the assistant is doing right now.
+ * @param {object} answer
+ * @returns {'waiting'|'tool'|'drafting'|'answering'|'done'}
+ */
 export function answerPhase({ status, tools, text, textStart }) {
   if (status !== 'active') return 'done';
   if (tools.some((tool) => tool.status === 'running')) return 'tool';

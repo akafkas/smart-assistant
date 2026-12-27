@@ -7,6 +7,15 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")          # colour codes
 TIME = re.compile(r"^\[\d{2}:\d{2}:\d{2}\.\d{3} --> .*?\]\s*")
 
 def transcribe(file_path: str, lang: str = "auto") -> str:
+    """Transcribe an audio file with whisper-cli.
+
+    Args:
+        file_path: Audio file in a format that whisper-cli can read.
+        lang: Language code, or "auto" to detect it.
+
+    Returns:
+        The spoken text on one line, without timestamps or color codes.
+    """
     cmd = [
         "whisper-cli",
         "-m", str(MODEL_PATH),

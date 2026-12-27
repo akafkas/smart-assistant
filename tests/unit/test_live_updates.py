@@ -6,15 +6,20 @@ from vector_backend.libs.websockets.manager import ConnectionManager
 
 
 class Panel:
+    """Stands in for the WebSocket of a vector panel."""
+
     client = None
 
     def __init__(self, on_send=lambda: None):
+        """on_send runs before each message is received, for example to raise an error."""
         self.received = []
         self.on_send = on_send
 
-    async def accept(self): ...
+    async def accept(self):
+        """Accept the connection."""
 
     async def send_text(self, message):
+        """Receive a message."""
         self.on_send()
         self.received.append(message)
 

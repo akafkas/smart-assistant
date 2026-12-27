@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+/** Helper: fetch the spoken version of a text and play it. Errors are only logged. */
 async function speak(text) {
   try {
     const res = await fetch("/api/speak", {
@@ -21,7 +22,11 @@ async function speak(text) {
   }
 }
 
-// Reads the latest answer aloud once it is complete.
+/**
+ * Reads the latest answer aloud once it is complete.
+ * @param {boolean} options.enabled
+ * @param {object[]} options.messages - The conversation.
+ */
 export default function useVoiceOutput({ enabled, messages }) {
   const last = messages[messages.length - 1];
   const isComplete = last?.sender === 'bot' && last.status === 'complete';

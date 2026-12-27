@@ -16,10 +16,12 @@ _key = (settings.session_secret or secrets.token_hex(32)).encode()
 
 
 def _sign(payload: str) -> str:
+    """Helper: return the HMAC-SHA256 signature of a token payload, in hex."""
     return hmac.new(_key, payload.encode(), hashlib.sha256).hexdigest()
 
 
 def create_session_token(user_id: str, thread_id: str) -> str:
+    """Return a signed token that allows rating the answers of this conversation."""
     payload = base64.urlsafe_b64encode(json.dumps([user_id, thread_id]).encode()).decode()
     return f"{payload}.{_sign(payload)}"
 

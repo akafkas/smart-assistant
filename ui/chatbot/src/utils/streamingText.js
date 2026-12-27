@@ -3,8 +3,14 @@
 export const REVEAL_INTERVAL_MS = 35;
 const MAX_WORD_LENGTH = 40;
 
-// Number of characters to show next. Reveals whole words, and more of them the
-// further the display is behind, so that long answers don't take long to finish.
+/**
+ * Number of characters to show next while an answer is being written. Reveals whole
+ * words, and more of them the further the display is behind, so that long answers
+ * don't take long to finish.
+ * @param {string} text - Everything received so far.
+ * @param {number} shown - Characters already visible.
+ * @returns {number}
+ */
 export function nextLength(text, shown) {
   const target = shown + Math.max(1, Math.ceil((text.length - shown) / 8));
   if (target >= text.length) return text.length;
@@ -15,8 +21,12 @@ export function nextLength(text, shown) {
   return /[\uDC00-\uDFFF]/.test(text[target]) ? target + 1 : target;
 }
 
-// Closes or hides Markdown that is only half written, so that it does not show
-// up as symbols first and as formatting a moment later.
+/**
+ * Closes or hides Markdown that is only half written, so that it does not show up as
+ * symbols first and as formatting a moment later.
+ * @param {string} text - The visible part of an unfinished answer.
+ * @returns {string} Text that is safe to render.
+ */
 export function completeMarkdown(text) {
   const insideCodeBlock = (text.match(/^ {0,3}```/gm) ?? []).length % 2 === 1;
   if (insideCodeBlock) return text;

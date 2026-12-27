@@ -13,6 +13,7 @@ from vector_backend.utils.session_token import create_session_token
 
 @pytest.fixture(params=["redis_repo", "pg_repo"])
 def repo(request):
+    """Each repository in turn: Redis, then PostgreSQL."""
     return request.getfixturevalue(request.param)
 
 
@@ -32,11 +33,13 @@ def api(repo, ids):
 
 
 def rate_message(api, value=1, message_id=None, **kwargs):
+    """Helper: rate the answer of the session, or the given message."""
     return api.post("/api/feedback/message", json={
         "message_id": message_id or api.message_id, "feedback_value": value}, **kwargs)
 
 
 def rate_tool(api, value=1, tool_name="document_search", **body):
+    """Helper: rate a tool call of the session's answer. Extra fields go into the request."""
     return api.post("/api/feedback/tool", json={
         "message_id": api.message_id, "tool_name": tool_name, "feedback_value": value, **body})
 

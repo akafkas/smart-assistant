@@ -5,6 +5,10 @@ const CHUNK_INTERVAL_MS = 200;
 const MIN_AUDIO_BYTES = 100;
 const MIME_TYPES = ['audio/webm', 'audio/mp4', 'audio/ogg'];
 
+/**
+ * Helper: turn a recording into text with the backend.
+ * @returns {Promise<string>} The text. Rejects if the transcription failed.
+ */
 async function transcribe(blob, mimeType) {
   const formData = new FormData();
   formData.append("audio", blob, `speech.${mimeType.split('/')[1]}`);
@@ -16,6 +20,7 @@ async function transcribe(blob, mimeType) {
   return transcript.trim();
 }
 
+/** Helper: stop a recorder after collecting its last piece of audio. Does nothing if it is idle. */
 function stopRecorder(recorder) {
   if (recorder?.state !== "recording") return;
   // Ask for the last chunk, and leave time for it to arrive before stopping
@@ -27,16 +32,20 @@ function stopRecorder(recorder) {
 
 /**
  * Records from the microphone and transcribes the recording.
- * onTranscript receives the text. status is idle, recording or busy.
+ * @param {(text: string) => void} options.onTranscript - Receives the text.
+ * @param {boolean} options.enabled
+ * @returns {object} status (idle, recording or busy), start(), and stop().
  */
 export default function useVoiceInput({ onTranscript, enabled }) {
   const [status, setStatus] = useState("idle");
   const recorderRef = useRef(null);
 
+  /** Ask for the microphone and record until stop() or the time limit. */
   const start = useCallback(async () => {
     if (!enabled || status !== "idle") return;
 
     let stream;
+    /** Helper: release the microphone. */
     const finish = () => {
       stream?.getTracks().forEach(track => track.stop());
       setStatus("idle");
@@ -90,6 +99,7 @@ export default function useVoiceInput({ onTranscript, enabled }) {
     }
   }, [enabled, status, onTranscript]);
 
+  /** End the recording, which starts the transcription. */
   const stop = useCallback(() => stopRecorder(recorderRef.current), []);
 
   return { status, start, stop };

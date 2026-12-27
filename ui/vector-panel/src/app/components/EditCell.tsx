@@ -6,6 +6,10 @@ type Props = {
   onCancel: () => void;
 };
 
+/**
+ * Input that replaces a chunk's text while it is edited.
+ * @param props.onSave - Receives the trimmed text. Disabled while it is empty or unchanged.
+ */
 export default function EditCell({ initialText, onSave, onCancel }: Props) {
   const [text, setText] = useState(initialText);
   const trimmed = text.trim();

@@ -23,6 +23,7 @@ from .redaction import redact_tool_args
 
 
 def _uuid(value: str | UUID, name: str) -> UUID:
+    """Helper: parse a UUID, or raise InvalidIdentifierError naming the wrong argument."""
     try:
         return UUID(str(value))
     except ValueError as exc:
@@ -30,14 +31,17 @@ def _uuid(value: str | UUID, name: str) -> UUID:
 
 
 class PostgresHistoryRepository(AbstractHistoryRepository):
+    """Permanent chat history in PostgreSQL. Conversation and message IDs must be UUIDs."""
+
     durable = True
 
     def __init__(self, async_engine: AsyncEngine | None = None):
+        """Use the given engine, for example in tests, or the shared one."""
         self._session_factory = make_session_factory(async_engine or get_engine())
 
     @asynccontextmanager
     async def _transaction(self) -> AsyncIterator[AsyncSession]:
-        """One transaction: commits on success, rolls back on any error."""
+        """Helper: one transaction. Commits on success, rolls back on any error."""
         try:
             async with self._session_factory.begin() as session:
                 yield session
@@ -45,6 +49,11 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
             raise StorageUnavailableError("PostgreSQL operation failed") from exc
 
     async def _ensure_conversation_exists(self, session, user_id: str, thread_id: UUID) -> None:
+        """Helper: create the conversation on its first message.
+
+        Raises:
+            OwnershipError: It already belongs to a different user.
+        """
         await session.execute(
             text("""
                 INSERT INTO conversations (id, user_id, created_at, title)
@@ -61,6 +70,11 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
 
     async def _require_assistant_message(self, session, message_id: UUID,
                                          user_id: str | None, thread_id: str | None) -> None:
+        """Helper: check that an answer exists and belongs to the given user and thread.
+
+        Raises:
+            TargetNotFoundError: It does not. An owner that is None is not checked.
+        """
         row = (await session.execute(
             text("""
                 SELECT m.role, c.id AS thread_id, c.user_id
@@ -106,6 +120,7 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
         return str(message_uuid)
 
     async def get(self, user_id, thread_id, limit=None):
+        """See AbstractHistoryRepository. Of the metadata, only the token count is returned."""
         if limit is not None and limit <= 0:
             return []
         async with self._transaction() as session:
@@ -134,6 +149,7 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
         ]
 
     async def reset(self, user_id, thread_id):
+        """See AbstractHistoryRepository. Messages and tool calls are removed by cascade."""
         async with self._transaction() as session:
             # Messages and tool calls are removed by ON DELETE CASCADE.
             await session.execute(
@@ -142,6 +158,7 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
             )
 
     async def list_threads(self, user_id):
+        """See AbstractHistoryRepository. The newest conversation comes first."""
         async with self._transaction() as session:
             ids = await session.scalars(
                 text("""
@@ -154,6 +171,11 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
 
     async def record_tool_call(self, message_id, tool_name, args_json, duration_ms=None, *,
                                tool_call_id=None, user_id=None, thread_id=None):
+        """See AbstractHistoryRepository. Sensitive arguments are redacted first.
+
+        Raises:
+            ConflictError: tool_call_id is already used for a different call.
+        """
         message_uuid = _uuid(message_id, "message_id")
         call_uuid = _uuid(tool_call_id, "tool_call_id") if tool_call_id else uuid4()
 
@@ -181,6 +203,7 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
 
     async def record_feedback(self, target_id, target_type, feedback_value, tool_name=None, *,
                               tool_call_id=None, user_id=None, thread_id=None):
+        """See AbstractHistoryRepository. Sets the feedback column of the rated row."""
         validate_feedback(target_type, feedback_value, tool_name)
         message_uuid = _uuid(target_id, "message_id")
 
@@ -199,6 +222,12 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
 
     async def _find_tool_call(self, session, message_id: UUID, tool_name: str,
                               tool_call_id: str | None) -> UUID:
+        """Helper: return the ID of the tool call that a rating refers to.
+
+        Raises:
+            TargetNotFoundError: The answer has no matching call.
+            AmbiguousTargetError: Several match, and tool_call_id was not given.
+        """
         ids = (await session.scalars(
             text("SELECT id FROM tool_calls WHERE message_id = :message_id AND tool_name = :name"),
             {"message_id": message_id, "name": tool_name},
@@ -213,6 +242,7 @@ class PostgresHistoryRepository(AbstractHistoryRepository):
         return ids[0]
 
     async def get_feedback(self, message_id, *, user_id=None, thread_id=None):
+        """See AbstractHistoryRepository. Tool calls are sorted by name, then ID."""
         message_uuid = _uuid(message_id, "message_id")
         async with self._transaction() as session:
             await self._require_assistant_message(session, message_uuid, user_id, thread_id)

@@ -14,11 +14,18 @@ MIN_AUDIO_BYTES = 100
 
 
 def failure(status_code: int, error: str, detail: str) -> JSONResponse:
+    """Helper: build an error response with a short code and a readable detail."""
     return JSONResponse(status_code=status_code, content={"error": error, "detail": detail})
 
 
 @router.post("/api/transcribe")
 async def transcribe_audio(audio: UploadFile = File(...)):
+    """Turn a voice recording into text with Whisper.
+
+    Returns:
+        {"transcript": text}, or an error: 422 for audio that is too short or
+        unreadable, and 500 if the transcription fails.
+    """
     content = await audio.read()
     logger.info("audio_received", content_type=audio.content_type, size=len(content))
     if len(content) < MIN_AUDIO_BYTES:

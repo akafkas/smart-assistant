@@ -30,6 +30,7 @@ def table(lancedb_app):
 def embedding(monkeypatch):
     """Embeds "text a" as all 1s, and so on. Texts in .failing raise instead."""
     def get_embedding(text):
+        """Record the text, then return its vector or raise."""
         calls.append(text)
         if text in fake.failing:
             raise RuntimeError("OpenAI is down")
@@ -46,6 +47,7 @@ def sleeps(monkeypatch):
     delays = SimpleNamespace(seen=[], limit=1, before_next=lambda: None)
 
     async def sleep(seconds):
+        """Record the delay instead of waiting, and cancel the task at the limit."""
         delays.seen.append(seconds)
         if len(delays.seen) >= delays.limit:
             raise asyncio.CancelledError
@@ -69,22 +71,29 @@ def use_consumer(monkeypatch, *connections):
     remaining = list(connections)
 
     class FakeConsumer:
+        """Kafka consumer that plays back one of the connections."""
+
         def __init__(self, *args, **kwargs):
+            """Take the next connection."""
             self.outcome = remaining.pop(0)
 
         async def start(self):
+            """Connect, or raise the error of this connection."""
             if isinstance(self.outcome, Exception):
                 raise self.outcome
 
-        async def stop(self): ...
+        async def stop(self):
+            """Nothing to close."""
 
         async def __aiter__(self):
+            """Deliver the messages of this connection, then end."""
             for offset, value in enumerate(self.outcome):
                 yield SimpleNamespace(value=value, offset=offset)
     monkeypatch.setattr(embedding_worker, "AIOKafkaConsumer", FakeConsumer)
 
 
 async def run(task):
+    """Helper: run a task until it is cancelled, and return the names of its log events."""
     with capture_logs() as logs, pytest.raises(asyncio.CancelledError):
         await task
     return [entry["event"] for entry in logs]

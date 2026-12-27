@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "Manage documents and text for Smart Assistant",
 };
 
+/** HTML page around every route of the panel. */
 export default function RootLayout({
   children,
 }: Readonly<{

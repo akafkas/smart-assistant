@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../utils/motion';
 import { nextLength, REVEAL_INTERVAL_MS } from '../utils/streamingText';
 
-// The part of a growing text to display now. The text itself is always complete;
-// this only evens out the pace at which it appears.
+/**
+ * The part of a growing text to display now. The text itself is always complete;
+ * this only evens out the pace at which it appears.
+ * @param {string} text - Everything received so far.
+ * @returns {string} The beginning of the text, or all of it with reduced motion.
+ */
 export default function useRevealedText(text) {
   const [shown, setShown] = useState(0);
   const textRef = useRef(text);

@@ -27,10 +27,12 @@ def isolated_app(tmp_path, monkeypatch):
         monkeypatch.setattr(module, "get_embedding", lambda text: [0.5] * 1536)
 
 
-async def do_nothing(app): ...
+async def do_nothing(app):
+    """Stands in for a background task that a test leaves out."""
 
 
 def wait_until_embedded(client) -> dict:
+    """Helper: wait until the first chunk is embedded, and return it."""
     deadline = monotonic() + 30
     while not (chunk := client.get("/chunks").json()[0])["embedded"]:
         assert monotonic() < deadline, "chunk was not embedded in time"

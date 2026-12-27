@@ -17,11 +17,17 @@ set_tracing_disabled(True)
 
 
 async def run_agent(monkeypatch, *turns, search=lambda query: []):
+    """Helper: run the real agent with scripted model turns.
+
+    Returns:
+        The SDK's result, the recorded tool calls, and the events that were sent.
+    """
     monkeypatch.setattr(agent_module, "get_embedding", lambda query: query)
     monkeypatch.setattr(agent_module, "search_documents", lambda query, top_k: search(query))
     events = []
 
     async def notify(event):
+        """Collect the events."""
         events.append(event)
     tracker = ToolCallTracker(notify)
     agent = agent_module.assistant.clone(model=FakeModel(*turns))

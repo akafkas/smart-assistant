@@ -17,14 +17,22 @@ const STYLES = {
   },
 };
 
+/** Message shown when a rating could not be saved. Renders nothing without a text. */
 export function FeedbackError({ text }) {
   return text && <span role="alert" className="text-xs text-red-500">{text}</span>;
 }
 
-// rating: 1, -1 or null. onRate receives 1 or -1.
+/**
+ * Thumbs up and thumbs down.
+ * @param {1|-1|null} props.rating - The current rating.
+ * @param {(rating: 1|-1) => void} props.onRate
+ * @param {boolean} props.disabled
+ * @param {'message'|'tool'} props.variant - Size and labels, for an answer or a tool step.
+ */
 export default function FeedbackButtons({ rating, onRate, disabled = false, variant = 'message' }) {
   const style = STYLES[variant];
 
+  /** Helper: one of the two buttons. children is the path of its icon. */
   const button = (value, label, selectedColor, children) => (
     <button
       type="button"

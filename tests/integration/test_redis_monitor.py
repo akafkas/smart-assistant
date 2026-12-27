@@ -13,7 +13,9 @@ from vector_backend.storage.redis_history_repository import RedisHistoryReposito
 
 
 async def wait_for(condition):
+    """Helper: wait up to five seconds until condition() is true."""
     async def poll():
+        """Check the condition again and again."""
         while not condition():
             await asyncio.sleep(0.02)
     await asyncio.wait_for(poll(), timeout=5)

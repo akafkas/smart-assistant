@@ -12,6 +12,12 @@ producer = Producer({"bootstrap.servers": "localhost:9092"})
 
 
 def delivery_report(err, msg):
+    """Callback of the Kafka producer: log whether a message was delivered.
+
+    Args:
+        err: The delivery error, or None on success.
+        msg: The message, with its topic and partition.
+    """
     if err is not None:
         logger.error("kafka_delivery_failed", error=str(err))
     else:

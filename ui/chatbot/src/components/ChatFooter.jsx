@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+/** Helper: one checkbox of the options menu. */
 function VoiceToggle({ label, checked, onChange }) {
   return (
     <label className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 gap-2 cursor-pointer">
@@ -13,6 +14,7 @@ function VoiceToggle({ label, checked, onChange }) {
   );
 }
 
+/** Footer with the credit line and the menu for voice input and output. */
 export default function ChatFooter({
   voiceInputEnabled,
   setVoiceInputEnabled,
@@ -23,6 +25,7 @@ export default function ChatFooter({
   const menuRef = useRef(null);
 
   useEffect(() => {
+    /** Close the menu on a click anywhere else. */
     const handleClickOutside = (event) => {
       if (menuOpen && menuRef.current && !menuRef.current.contains(event.target)) {
         setMenuOpen(false);

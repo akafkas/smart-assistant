@@ -8,28 +8,37 @@ set_tracing_disabled(True)
 
 
 class FakeSMTP:
+    """Records what would be sent to a mail server, in .log."""
+
     log = []
 
     def __init__(self, host, port):
+        """Record the connection."""
         self.log.append(("connect", host, port))
 
     def __enter__(self):
+        """Support the with statement."""
         return self
 
-    def __exit__(self, *args): ...
+    def __exit__(self, *args):
+        """Nothing to close."""
 
     def starttls(self):
+        """Record that encryption was turned on."""
         self.log.append(("starttls",))
 
     def login(self, user, password):
+        """Record the credentials."""
         self.log.append(("login", user, password))
 
     def send_message(self, message):
+        """Record the sender, recipient, subject, and text."""
         self.log.append(("send", message["From"], message["To"], message["Subject"],
                          message.get_content().strip()))
 
 
 async def run_tool(monkeypatch, **config) -> str:
+    """Helper: let the agent call send_email with this configuration; return the tool's output."""
     monkeypatch.setattr(FakeSMTP, "log", [])
     monkeypatch.setattr(agent_module.smtplib, "SMTP", FakeSMTP)
     for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASS", "FROM_ADDR"):

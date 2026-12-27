@@ -19,11 +19,18 @@ router = APIRouter(prefix="/api/feedback")
 
 
 class MessageFeedbackRequest(BaseModel):
+    """Request body for rating an answer: 1 is positive, -1 is negative."""
+
     message_id: UUID
     feedback_value: Literal[1, -1]
 
 
 class ToolFeedbackRequest(BaseModel):
+    """Request body for rating one tool call of an answer.
+
+    tool_call_id may be left out when the answer used that tool only once.
+    """
+
     message_id: UUID
     tool_name: str = Field(min_length=1)
     feedback_value: Literal[1, -1]
@@ -40,6 +47,7 @@ async def chat_session(x_session_token: str = Header("")) -> dict:
 
 
 def http_error(exc: HistoryError) -> HTTPException:
+    """Helper: turn a storage error into an HTTP response without internal details."""
     if isinstance(exc, StorageUnavailableError):
         logger.error("feedback_storage_unavailable", cause=type(exc.__cause__).__name__)
         return HTTPException(status_code=503, detail="Feedback storage is unavailable")
@@ -55,6 +63,7 @@ async def message_feedback(
     session: dict = Depends(chat_session),
     repo: AbstractHistoryRepository = Depends(get_history_repo),
 ):
+    """Rate an answer. A new rating replaces the previous one."""
     try:
         await repo.record_feedback(str(req.message_id), "message", req.feedback_value, **session)
     except HistoryError as exc:
@@ -69,6 +78,7 @@ async def tool_feedback(
     session: dict = Depends(chat_session),
     repo: AbstractHistoryRepository = Depends(get_history_repo),
 ):
+    """Rate one tool call of an answer, independently of the answer itself."""
     tool_call_id = str(req.tool_call_id) if req.tool_call_id else None
     try:
         await repo.record_feedback(
@@ -82,6 +92,7 @@ async def tool_feedback(
 
 
 def development_only() -> None:
+    """Dependency: answer with a 404 unless ENVIRONMENT is development."""
     if settings.environment != "development":
         raise HTTPException(status_code=404, detail="Not Found")
 

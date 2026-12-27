@@ -15,6 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Create the feedback table, with one row per rated message or tool call."""
     op.create_table(
         "feedback",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True,
@@ -35,4 +36,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Drop the feedback table and its ratings."""
     op.drop_table("feedback")

@@ -38,6 +38,7 @@ $$
 
 
 def upgrade() -> None:
+    """Copy all ratings into feedback columns, verify them, and drop the feedback table."""
     op.add_column("messages", sa.Column("feedback", sa.Integer(), nullable=True))
     op.create_check_constraint("messages_feedback_check", "messages", "feedback IN (1, -1)")
     op.add_column("tool_calls", sa.Column("feedback", sa.Integer(), nullable=True))
@@ -52,6 +53,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Recreate the feedback table from the columns, verify it, and drop the columns."""
     # Spelled out here rather than imported: a migration should not change
     # because another revision's helper did.
     op.create_table(

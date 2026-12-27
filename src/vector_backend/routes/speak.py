@@ -9,9 +9,12 @@ router = APIRouter()
 
 
 class SpeakRequest(BaseModel):
+    """Request body with the text to read aloud."""
+
     text: NonBlankText
 
 
 @router.post("/api/speak")
 async def speak(req: SpeakRequest):
+    """Return the text as spoken MP3 audio, in English or Greek."""
     return Response(content=synthesize(req.text), media_type="audio/mpeg")

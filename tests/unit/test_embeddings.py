@@ -9,9 +9,11 @@ from vector_backend.rag import embeddings
 
 
 def answer_with(monkeypatch, status: int, body: dict) -> list[httpx.Request]:
+    """Helper: make OpenAI answer with this response. Returns the list of requests it gets."""
     requests = []
 
     def respond(request):
+        """Record the request and return the prepared response."""
         requests.append(request)
         return httpx.Response(status, json=body)
     monkeypatch.setattr(embeddings, "client", OpenAI(

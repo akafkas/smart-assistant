@@ -19,6 +19,7 @@ def api(lancedb_app, kafka_requests):
 
 
 def create(api, text="Sample chunk"):
+    """Helper: create a chunk through the API and return it."""
     response = api.post("/chunks/text", json={"text": text})
     assert response.status_code == 200
     return response.json()

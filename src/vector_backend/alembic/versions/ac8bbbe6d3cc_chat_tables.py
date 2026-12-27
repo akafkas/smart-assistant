@@ -15,6 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Create conversations, messages, and tool_calls, with their indexes."""
     op.create_table(
         "conversations",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -50,6 +51,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Drop the three tables and everything stored in them."""
     op.drop_table("tool_calls")
     op.drop_index("idx_msg_conv_ts", table_name="messages")
     op.drop_table("messages")

@@ -25,6 +25,12 @@ class StorageUnavailableError(HistoryError):
 
 
 def validate_feedback(target_type: str, feedback_value: int, tool_name: str | None) -> None:
+    """Check the arguments of record_feedback() before anything is written.
+
+    Raises:
+        ValueError: The rating is not 1 or -1, the target type is unknown, or the
+            tool name is missing for tool feedback.
+    """
     if type(feedback_value) is not int or feedback_value not in (1, -1):
         raise ValueError("feedback_value must be 1 or -1")
     if target_type not in ("message", "tool"):
@@ -34,6 +40,8 @@ def validate_feedback(target_type: str, feedback_value: int, tool_name: str | No
 
 
 class AbstractHistoryRepository(ABC):
+    """What every chat history store can do. The route handlers use only this interface."""
+
     # True for a store that keeps history permanently. TeeRepository writes to
     # the durable store first.
     durable = False
@@ -54,10 +62,12 @@ class AbstractHistoryRepository(ABC):
         """Return the newest *limit* messages (all by default), oldest first."""
 
     @abstractmethod
-    async def reset(self, user_id: str, thread_id: str) -> None: ...
+    async def reset(self, user_id: str, thread_id: str) -> None:
+        """Delete a conversation of this user, with its messages, tool calls, and ratings."""
 
     @abstractmethod
-    async def list_threads(self, user_id: str) -> List[str]: ...
+    async def list_threads(self, user_id: str) -> List[str]:
+        """Return the IDs of all conversations of a user."""
 
     @abstractmethod
     async def record_tool_call(self, message_id: str, tool_name: str,

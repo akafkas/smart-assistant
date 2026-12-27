@@ -18,6 +18,7 @@ router = APIRouter(prefix="/chunks")
 
 
 def find_chunk(table, chunk_id: str) -> dict:
+    """Helper: return the chunk with this ID as a dict, or answer with a 404."""
     for chunk in table.to_arrow().to_pylist():
         if chunk["chunk_id"] == chunk_id:
             return chunk
@@ -25,23 +26,27 @@ def find_chunk(table, chunk_id: str) -> dict:
 
 
 async def broadcast_chunk(event: str, chunk: dict) -> None:
+    """Helper: send a chunk to all open panels under the given event name."""
     item = {**chunk, "updated_at": chunk["updated_at"].isoformat()}
     await manager.broadcast(json.dumps({"event": event, "item": item}))
 
 
 @router.get("")
 async def read_chunks(request: Request):
+    """List all chunks, including their vectors."""
     table = request.app.state.db.open_table("chunks")
     return table.to_arrow().to_pylist()
 
 
 @router.get("/{chunk_id}", response_model=Chunk)
 async def get_chunk(chunk_id: str, request: Request):
+    """Return one chunk, or a 404 if it does not exist."""
     return find_chunk(request.app.state.db.open_table("chunks"), chunk_id)
 
 
 @router.post("/text", response_model=Chunk)
 async def create_text_chunk(input: PanelTextCreate, request: Request):
+    """Store a text as a new chunk, show it in all panels, and request its embedding."""
     table = request.app.state.db.open_table("chunks")
 
     doc_id = str(uuid4())
@@ -70,6 +75,7 @@ async def create_text_chunk(input: PanelTextCreate, request: Request):
 
 @router.put("/{chunk_id}", response_model=Chunk)
 async def update_chunk(chunk_id: str, input: PanelTextCreate, request: Request):
+    """Replace the text of a chunk and request a new embedding. 404 if it does not exist."""
     table = request.app.state.db.open_table("chunks")
     changes = {"text": input.text, "embedded": False, "updated_at": utc_now()}
     updated_chunk = {**find_chunk(table, chunk_id), **changes}
@@ -83,6 +89,7 @@ async def update_chunk(chunk_id: str, input: PanelTextCreate, request: Request):
 
 @router.delete("/{chunk_id}")
 async def delete_chunk(chunk_id: str, request: Request):
+    """Delete a chunk and remove it from all panels. 404 if it does not exist."""
     table = request.app.state.db.open_table("chunks")
     find_chunk(table, chunk_id)
     table.delete(f"chunk_id == '{chunk_id}'")

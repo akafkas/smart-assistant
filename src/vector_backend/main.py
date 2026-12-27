@@ -29,6 +29,11 @@ from vector_backend.utils.lancedb_client import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Prepare the application at startup and clean up at shutdown.
+
+    Startup migrates PostgreSQL if it is used, opens LanceDB, and starts the
+    background tasks. Shutdown cancels the tasks and closes the database pool.
+    """
     # ── PostgreSQL schema (only when PostgreSQL is enabled) ────
     if settings.uses_postgres:
         if settings.pg_auto_migrate:
@@ -75,5 +80,6 @@ app.add_middleware(RequestContextMiddleware)
 
 @app.get("/ping")
 async def ping():
+    """Health check: return {"ok": True} while the backend is running."""
     logger.info("ping_handler")          # extra breadcrumb
     return {"ok": True}

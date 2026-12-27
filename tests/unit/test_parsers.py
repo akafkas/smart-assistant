@@ -8,6 +8,7 @@ from vector_backend.utils.parsers import UnsupportedFileType, read_file_to_text
 
 
 async def read(filename: str, content: bytes):
+    """Helper: read an uploaded file with this name and content."""
     return await read_file_to_text(UploadFile(filename=filename, file=BytesIO(content)))
 
 

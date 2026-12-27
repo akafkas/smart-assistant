@@ -25,7 +25,7 @@ _SHOWN_LENGTH = 120
 
 
 def _shown_query(name: str, args: dict[str, Any]) -> str | None:
-    """Short description of what a tool is working on, or None."""
+    """Helper: short description of what a tool is working on, or None."""
     value = redact_tool_args(name, args).get(_SHOWN_ARGUMENT.get(name))
     if not isinstance(value, str):
         return None
@@ -34,6 +34,7 @@ def _shown_query(name: str, args: dict[str, Any]) -> str | None:
 
 
 def _parse_args(raw: str) -> dict[str, Any]:
+    """Helper: turn the model's JSON arguments into a dict. Returns {} for invalid JSON."""
     try:
         args = json.loads(raw) if raw else {}
     except ValueError:
@@ -45,10 +46,25 @@ class ToolCallTracker:
     """Pass as the run context. *notify* receives an event as each call starts and ends."""
 
     def __init__(self, notify: Callable[[dict], Awaitable[None]]):
+        """Start with no recorded calls.
+
+        Args:
+            notify: Called with an event dict when a tool starts, completes, or fails.
+        """
         self.calls: list[dict] = []   # in the order the calls started
         self._notify = notify
 
     async def run(self, name: str, raw_args: str, invoke: Callable[[], Awaitable[Any]]) -> Any:
+        """Run one tool call, record it in .calls, and report its start and end.
+
+        Args:
+            name: Name of the tool.
+            raw_args: The model's arguments, as a JSON string.
+            invoke: Executes the tool.
+
+        Returns:
+            The tool's own result. Exceptions are reported and passed on.
+        """
         call = {"id": str(uuid4()), "name": name, "args": _parse_args(raw_args),
                 "duration_ms": None}
         event = {"name": name, "tool_call_id": call["id"]}
@@ -90,6 +106,7 @@ def report_tool_failure(ctx, error: Exception) -> str:
 def tracked(tool: FunctionTool) -> FunctionTool:
     """Return a copy of *tool* that reports to the run's ToolCallTracker, if there is one."""
     async def on_invoke_tool(ctx, raw_args: str) -> Any:
+        """Helper: run the original tool, through the tracker when the run has one."""
         if not isinstance(ctx.context, ToolCallTracker):
             return await tool.on_invoke_tool(ctx, raw_args)
         return await ctx.context.run(

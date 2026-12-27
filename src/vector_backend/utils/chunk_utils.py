@@ -12,6 +12,16 @@ def split_text_to_chunks(
     source_uri: str = "manual",
     page: Optional[int] = None
 ) -> List[Chunk]:
+    """Split text into overlapping chunks that are ready to store.
+
+    Args:
+        doc_id, source_type, source_uri, page: Stored with every chunk.
+        window: Words per chunk.
+        overlap: Words that each chunk repeats from the one before it.
+
+    Returns:
+        The chunks in order, without vectors. Empty if the text is blank.
+    """
     words = text.split()
     chunks = []
     idx = 0

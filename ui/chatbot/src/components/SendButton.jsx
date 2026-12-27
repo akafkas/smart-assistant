@@ -1,5 +1,6 @@
 import { Send } from 'lucide-react';
 
+/** Button with a paper plane that sends the message. */
 export default function SendButton({ onClick, disabled }) {
   return (
     <button

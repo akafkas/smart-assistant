@@ -1,20 +1,30 @@
 import { useCallback, useEffect, useState } from "react";
 import { Chunk, WS_BASE_URL, createChunk, deleteChunk, listChunks, updateChunk } from "../lib/api";
 
+/** Helper: whether the list contains a chunk with this ID. */
 const has = (chunks: Chunk[], id: string) => chunks.some((c) => c.chunk_id === id);
 
-// The same change can arrive twice: as the response to our request and over
-// the WebSocket. Replacing by ID keeps it from appearing twice.
+/**
+ * Helper: replace the chunk with the same ID, or add it. The same change can arrive
+ * twice, as the response to our request and over the WebSocket, and this keeps it
+ * from appearing twice.
+ */
 const upsert = (chunks: Chunk[], chunk: Chunk) =>
   has(chunks, chunk.chunk_id)
     ? chunks.map((c) => (c.chunk_id === chunk.chunk_id ? chunk : c))
     : [...chunks, chunk];
 
+/** Helper: the list without the chunk with this ID. */
 const remove = (chunks: Chunk[], id: string) => chunks.filter((c) => c.chunk_id !== id);
 
+/**
+ * Loads all chunks and keeps them up to date with live updates from the backend.
+ * @returns The chunks, and functions to reload, add, edit, and remove them.
+ */
 export default function useChunks() {
   const [chunks, setChunks] = useState<Chunk[]>([]);
 
+  /** Load all chunks again. A failure is only logged. */
   const reload = useCallback(
     () => listChunks().then(setChunks).catch((err) => console.error("Failed to load chunks", err)),
     []
@@ -47,7 +57,10 @@ export default function useChunks() {
     return () => socket.close();
   }, [reload]);
 
-  // Returns whether the chunk was saved, so the form knows when to clear.
+  /**
+   * Add a text as a new chunk.
+   * @returns Whether it was saved, so the form knows when to clear.
+   */
   const addChunk = async (text: string) => {
     try {
       const chunk = await createChunk(text);
@@ -60,6 +73,7 @@ export default function useChunks() {
     }
   };
 
+  /** Save a new text for a chunk. A failure is only logged. */
   const editChunk = async (id: string, text: string) => {
     try {
       const chunk = await updateChunk(id, text);
@@ -69,6 +83,7 @@ export default function useChunks() {
     }
   };
 
+  /** Delete a chunk. A failure is only logged. */
   const removeChunk = async (id: string) => {
     try {
       await deleteChunk(id);

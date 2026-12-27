@@ -13,6 +13,7 @@ pytestmark = pytest.mark.asyncio
 
 @pytest.fixture(autouse=True)
 def no_retry_delay(monkeypatch):
+    """Make the retries of TeeRepository immediate."""
     monkeypatch.setattr(tee_repository, "RETRY_DELAYS", (0, 0))
 
 
@@ -21,6 +22,7 @@ def fail(monkeypatch, repo, method, times=None):
     original, count = getattr(repo, method), 0
 
     async def failing(*args, **kwargs):
+        """Raise or call the original method, depending on the number of calls."""
         nonlocal count
         count += 1
         if times is None or count <= times:

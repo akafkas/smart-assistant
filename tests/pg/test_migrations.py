@@ -16,16 +16,19 @@ CHAT_TABLES, FEEDBACK_TABLE, HEAD = "ac8bbbe6d3cc", "b1f2e3d4c5a6", "c6d7e8f9a0b
 
 @pytest.fixture
 def db(empty_database_url):
+    """A new, empty database, with its Alembic configuration in .alembic."""
     engine = create_engine(sync_pg_url(empty_database_url), poolclass=NullPool)
     engine.alembic = alembic_config(empty_database_url)
     return engine
 
 
 def tables(db):
+    """Helper: names of all tables except Alembic's own."""
     return set(inspect(db).get_table_names()) - {"alembic_version"}
 
 
 def add_chat(connection):
+    """Helper: insert a conversation with two answers and one tool call; return their IDs."""
     ids = {"thread": uuid4(), "rated": uuid4(), "unrated": uuid4(), "call": uuid4()}
     connection.execute(text("INSERT INTO conversations (id, user_id) VALUES (:thread, 'u')"), ids)
     connection.execute(text(
@@ -38,6 +41,7 @@ def add_chat(connection):
 
 
 def inline_ratings(db, ids):
+    """Helper: the ratings of the rated answer, the unrated one, and the tool call."""
     with db.connect() as connection:
         messages = dict(connection.execute(text("SELECT id, feedback FROM messages")).all())
         call = connection.scalar(text("SELECT feedback FROM tool_calls WHERE id = :call"), ids)

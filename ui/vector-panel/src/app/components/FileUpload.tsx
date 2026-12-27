@@ -3,11 +3,16 @@ import { uploadFile } from "../lib/api";
 
 const ALLOWED_EXTENSIONS = [".pdf", ".md", ".json"];
 
+/**
+ * Area for dropping or choosing a document, with the upload progress.
+ * @param props.onUploaded - Called after a successful upload.
+ */
 export default function FileUpload({ onUploaded }: { onUploaded: () => void }) {
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  /** Upload a file. An unsupported type or a failure is reported in an alert. */
   const upload = async (file?: File) => {
     if (!file) return;
     if (!ALLOWED_EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension))) {
@@ -28,11 +33,13 @@ export default function FileUpload({ onUploaded }: { onUploaded: () => void }) {
     }
   };
 
+  /** Allow dropping here, and highlight the area. */
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
   };
 
+  /** Upload the first dropped file. */
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);

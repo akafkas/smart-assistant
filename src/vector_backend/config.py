@@ -9,6 +9,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
+    """All settings of the backend. Environment variables take precedence over .env."""
+
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
         env_ignore_empty=True,
@@ -38,14 +40,17 @@ class Settings(BaseSettings):
 
     @property
     def uses_postgres(self) -> bool:
+        """Whether history is written to or read from PostgreSQL."""
         return self.dual_write_pg or self.read_source == "pg"
 
     @property
     def uses_redis(self) -> bool:
+        """Whether history is written to or read from Redis."""
         return self.dual_write_pg or self.read_source == "redis"
 
     @model_validator(mode="after")
     def check_postgres_url(self):
+        """Validator: require a PG_URL for asyncpg when PostgreSQL is used."""
         if not self.uses_postgres:
             return self
         if self.pg_url is None:

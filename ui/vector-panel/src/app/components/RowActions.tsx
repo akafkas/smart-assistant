@@ -3,6 +3,7 @@ type Props = {
   onDelete: () => void;
 };
 
+/** Edit and delete buttons of one row. */
 export default function RowActions({ onEdit, onDelete }: Props) {
   return (
     <div className="flex justify-center space-x-2">

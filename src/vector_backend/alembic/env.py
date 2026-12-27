@@ -21,6 +21,7 @@ MIGRATION_LOCK_ID = 727274001
 
 
 def database_url() -> str:
+    """Helper: return the psycopg2 URL to migrate, from the caller or from PG_URL."""
     url = config.attributes.get("pg_url") or settings.pg_url
     if url is None:
         raise RuntimeError("PG_URL is not set. Copy .env.example to .env and set it.")
@@ -28,12 +29,14 @@ def database_url() -> str:
 
 
 def run_migrations_offline() -> None:
+    """Print the migrations as SQL without connecting to a database (alembic --sql)."""
     context.configure(url=database_url(), target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
 def run_migrations_online() -> None:
+    """Apply the migrations in one transaction, one process at a time."""
     engine = create_engine(
         database_url(), poolclass=pool.NullPool, connect_args={"connect_timeout": 10}
     )

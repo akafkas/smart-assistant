@@ -13,6 +13,12 @@ router = APIRouter()
 
 @router.post("/upload")
 async def upload_file(file: UploadFile, request: Request):
+    """Split an uploaded file into chunks, store them, and request their embeddings.
+
+    Returns:
+        The new doc_id and the number of chunks. Errors: 415 for an unsupported
+        file type, 422 for a file without readable text, 500 if saving fails.
+    """
     # 1. Parse uploaded file
     try:
         raw_text, source_type = await read_file_to_text(file)

@@ -20,7 +20,8 @@ from vector_backend.libs.kafka import embedding_worker, producer
 PANEL_URL = "http://localhost:3100"
 
 
-async def do_nothing(): ...
+async def do_nothing():
+    """Stands in for the Redis monitor, which this server does not need."""
 
 
 if __name__ == "__main__":

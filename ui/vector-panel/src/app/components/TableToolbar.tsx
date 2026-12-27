@@ -1,6 +1,7 @@
 import { Table } from "@tanstack/react-table";
 import { Chunk } from "../lib/api";
 
+/** Search box, page size, and number of chunks above the table. */
 export default function TableToolbar({ table }: { table: Table<Chunk> }) {
   const { globalFilter, pagination } = table.getState();
 

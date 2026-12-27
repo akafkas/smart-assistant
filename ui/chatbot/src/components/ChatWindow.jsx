@@ -2,6 +2,7 @@ import useChatScroll from '../hooks/useChatScroll';
 import ChatMessage from './ChatMessage';
 import ScrollToBottomButton from './ScrollToBottomButton';
 
+/** The scrolling list of messages, with the button that leads back to the latest one. */
 export default function ChatWindow({ messages }) {
   const lastQuestion = messages.findLast((message) => message.sender === 'user');
   const { containerRef, contentRef, isPinned, hasNewContent, scrollToBottom } =

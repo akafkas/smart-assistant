@@ -26,6 +26,7 @@ def chat(monkeypatch, request):
     monkeypatch.setattr(agent_module, "search_documents", lambda query, top_k: [])
 
     def client(repo, *turns):
+        """Start the chat with this repository and these scripted model turns."""
         test_app = FastAPI()
         test_app.include_router(websocket_chat.router)
         test_app.include_router(feedback.router)
@@ -56,10 +57,12 @@ def kinds(events):
 
 
 def streamed(events):
+    """Helper: the pieces of answer text among the events."""
     return [e["token"] for e in events if "token" in e]
 
 
 def find(events, kind):
+    """Helper: the first event of the given type."""
     return next(e for e in events if e.get("type") == kind)
 
 

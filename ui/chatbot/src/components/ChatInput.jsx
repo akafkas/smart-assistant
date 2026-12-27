@@ -2,10 +2,16 @@ import { useRef, useState } from 'react';
 import MicButton from './MicButton';
 import SendButton from './SendButton';
 
+/**
+ * Message box of the conversation, with the microphone and send buttons.
+ * @param {(text: string) => void} props.onSend
+ * @param {boolean} props.voiceInputEnabled
+ */
 export default function ChatInput({ onSend, voiceInputEnabled }) {
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef(null);
 
+  /** Store the text and fit the box to its height. */
   const handleChange = (e) => {
     setInputValue(e.target.value);
     // Adjust height based on content
@@ -13,13 +19,14 @@ export default function ChatInput({ onSend, voiceInputEnabled }) {
     e.target.style.height = e.target.scrollHeight + 'px';
   };
 
-  // Sends typed or dictated text. Either way, the input is cleared.
+  /** Send typed or dictated text. Either way, the input is cleared. */
   const send = (text) => {
     onSend(text);
     setInputValue("");
     inputRef.current.style.height = "30px";
   };
 
+  /** Send on Enter. Shift+Enter adds a line, and Enter that ends an IME composition is ignored. */
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();

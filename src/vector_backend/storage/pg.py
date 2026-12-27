@@ -20,11 +20,13 @@ MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "alembic"
 
 
 def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    """Return a factory for database sessions that use the given engine."""
     return async_sessionmaker(engine, expire_on_commit=False)
 
 
 @lru_cache
 def get_engine() -> AsyncEngine:
+    """Return the shared database engine, created on first use from PG_URL."""
     if settings.pg_url is None:
         raise RuntimeError("PG_URL is not configured")
     logger.info("pg_engine_created", storage_backend="postgres")

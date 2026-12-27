@@ -22,6 +22,8 @@ def utc_now() -> datetime:
 
 
 class Chunk(BaseModel):
+    """One piece of a document, as stored in LanceDB."""
+
     chunk_id: str
     doc_id: str
     chunk_idx: int
@@ -36,4 +38,6 @@ class Chunk(BaseModel):
     is_active: Optional[bool] = True
 
 class PanelTextCreate(BaseModel):
+    """Request body with the text of a new or edited chunk."""
+
     text: NonBlankText

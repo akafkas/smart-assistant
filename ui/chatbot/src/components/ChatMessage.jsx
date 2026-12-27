@@ -11,6 +11,7 @@ import FeedbackButtons, { FeedbackError } from './FeedbackButtons';
 import ToolStatus from './ToolStatus';
 import TypingIndicator from './TypingIndicator';
 
+/** Helper: the bubble of a question. */
 function UserMessage({ text }) {
   return (
     <div className="flex justify-end mb-4 group">
@@ -25,7 +26,11 @@ function UserMessage({ text }) {
   );
 }
 
-// One bubble from the first typing dots to the finished answer.
+/**
+ * Helper: one bubble from the first typing dots to the finished answer, with its
+ * tool steps, text, error, and buttons.
+ * @param {object} props.message - An answer from chatReducer.
+ */
 function Answer({ message }) {
   const { getFeedback, rateAnswer, rateToolCall } = useFeedback();
   const { tools, text, textStart, error, messageId } = message;
@@ -90,7 +95,10 @@ function Answer({ message }) {
   );
 }
 
-// Memoized: while one answer is being written, the others don't change.
+/**
+ * One entry of the conversation: a question or an answer.
+ * Memoized: while one answer is being written, the others don't change.
+ */
 export default memo(function ChatMessage({ message }) {
   return message.sender === 'user'
     ? <UserMessage text={message.text} />

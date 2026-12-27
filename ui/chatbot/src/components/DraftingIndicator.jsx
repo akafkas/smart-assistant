@@ -4,7 +4,10 @@ import StatusLine from './StatusLine';
 
 const APPEAR_AFTER_MS = 120;
 
-// Waits a moment, so that it does not flash when the answer follows immediately.
+/**
+ * "Drafting response…", shown after the tools have finished and before the text starts.
+ * Waits a moment, so that it does not flash when the answer follows immediately.
+ */
 export default function DraftingIndicator() {
   const [isVisible, setIsVisible] = useState(false);
 

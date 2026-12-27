@@ -24,7 +24,7 @@ MAX_RETRY_ROUNDS = 10           # longest wait of a failing chunk, in intervals
 
 
 def _pending_text(table, chunk_id: str) -> str | None:
-    """Text of a chunk that still needs a vector, or None."""
+    """Helper: text of a chunk that still needs a vector, or None."""
     escaped_id = chunk_id.replace("'", "''")
     rows = (table.search().where(f"chunk_id = '{escaped_id}' AND embedded = false")
             .select(["text"]).limit(1).to_list())

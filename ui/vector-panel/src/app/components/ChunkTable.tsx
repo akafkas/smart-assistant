@@ -36,6 +36,7 @@ const columns = [
   }),
 ];
 
+/** Helper: the CSS classes set for a column. */
 const columnClass = (column: Column<Chunk>) =>
   (column.columnDef.meta as { className?: string } | undefined)?.className ?? "";
 
@@ -45,6 +46,11 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
+/**
+ * Table of all chunks, with search, sorting, pages, and editing in place.
+ * @param props.onEdit - Saves a new text for the chunk with this ID.
+ * @param props.onDelete - Deletes the chunk with this ID.
+ */
 export default function ChunkTable({ chunks, onEdit, onDelete }: Props) {
   const [selected, setSelected] = useState<Chunk | null>(null);
   // Editing ends when the chunk is saved, or changed or deleted elsewhere.
@@ -62,6 +68,7 @@ export default function ChunkTable({ chunks, onEdit, onDelete }: Props) {
     initialState: { globalFilter: "", pagination: { pageSize: 10 } },
   });
 
+  /** Helper: a cell's content, which is an input while its text is edited. */
   const renderCell = (cell: Cell<Chunk, unknown>) => {
     const chunk = cell.row.original;
     if (cell.column.id === "text" && chunk === editing) {

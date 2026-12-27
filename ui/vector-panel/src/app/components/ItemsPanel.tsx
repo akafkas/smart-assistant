@@ -4,6 +4,7 @@ import AddChunkForm from "./AddChunkForm";
 import ChunkTable from "./ChunkTable";
 import FileUpload from "./FileUpload";
 
+/** The vector panel: add, upload, search, edit, and delete chunks. */
 export default function ItemsPanel() {
   const { chunks, reload, addChunk, editChunk, removeChunk } = useChunks();
 

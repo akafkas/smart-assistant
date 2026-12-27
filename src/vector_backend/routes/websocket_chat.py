@@ -26,6 +26,7 @@ async def ask_agent_with_notifications(question: str, websocket, response_id: st
     in the final model response (None when the API does not report it).
     """
     async def notify(event: dict):
+        """Helper: send an event to the browser, marked with this answer's response_id."""
         await websocket.send_json({**event, "response_id": response_id})
 
     # Everything the user was shown. The model can also write before it calls a
@@ -59,7 +60,10 @@ async def ask_agent_with_notifications(question: str, websocket, response_id: st
 
 
 async def save_tool_calls(repo, message_id, tool_calls, user_id, thread_id):
-    """A tool call that cannot be saved is logged; the answer itself is already stored."""
+    """Helper: store the tool calls of an answer.
+
+    One that cannot be saved is only logged: the answer itself is already stored.
+    """
     for call in tool_calls:
         try:
             await repo.record_tool_call(
@@ -74,6 +78,21 @@ async def save_tool_calls(repo, message_id, tool_calls, user_id, thread_id):
 
 
 async def answer_question(websocket, repo, user_id, thread_id, question, response_id):
+    """Helper: take one question from being stored to being answered and stored.
+
+    Stores the question, runs the agent on the recent history, stores the answer
+    and its tool calls, and then sends the browser the answer's ID.
+
+    Args:
+        websocket: Connection that receives the answer and all events.
+        repo: Where the history is kept.
+        user_id, thread_id: The conversation.
+        question: The user's text.
+        response_id: Marks all events of this answer.
+
+    Raises:
+        HistoryError: The question or the answer could not be stored.
+    """
     question_id = await repo.append(user_id, thread_id, "user", question)
 
     # ── load last 20 messages so the LLM has context ─────────────────
@@ -106,6 +125,11 @@ async def chat_websocket(
     thread_id: str,
     repo: AbstractHistoryRepository = Depends(get_history_repo),   # inject singleton
 ):
+    """Run one conversation: receive questions and stream the answers.
+
+    First sends the session token that the browser needs for ratings. The
+    storage backend comes from the settings, through *repo*.
+    """
     await websocket.accept()
 
     structlog.contextvars.bind_contextvars(

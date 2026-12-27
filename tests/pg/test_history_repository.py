@@ -19,6 +19,7 @@ pytestmark = pytest.mark.asyncio
 
 @pytest.fixture(params=["redis", "pg", "tee_reading_redis", "tee_reading_pg"])
 def repo(request):
+    """Every repository in turn, including dual writes in both directions."""
     if request.param == "redis":
         return request.getfixturevalue("redis_repo")
     pg = request.getfixturevalue("pg_repo")

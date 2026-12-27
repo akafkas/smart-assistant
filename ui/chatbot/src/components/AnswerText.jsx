@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import Markdown from 'react-markdown';
 
+/** Helper: a link that opens in a new tab. */
 const Link = ({ href, children }) => (
   <a href={href} target="_blank" rel="noreferrer">{children}</a>
 );
@@ -12,7 +13,11 @@ const COMPONENTS = {
   img: ({ src, alt }) => <Link href={src}>{alt || src}</Link>,
 };
 
-// Raw HTML in the answer is shown as text: react-markdown does not render it.
+/**
+ * An answer with its Markdown formatting. Raw HTML is shown as text:
+ * react-markdown does not render it.
+ * @param {string} props.text - Markdown.
+ */
 function AnswerText({ text }) {
   return (
     <div className="answer-text text-sm break-words">

@@ -8,6 +8,7 @@ import WelcomeScreen from './components/WelcomeScreen';
 import useChatSocket from './hooks/useChatSocket';
 import useVoiceOutput from './hooks/useVoiceOutput';
 
+/** The chat application: the start screen first, then the conversation. */
 export default function App() {
   const { messages, sendMessage } = useChatSocket();
   const [voiceInputEnabled, setVoiceInputEnabled] = useState(true);

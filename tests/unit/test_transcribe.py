@@ -21,11 +21,15 @@ def temp_folder(tmp_path, monkeypatch):
 def whisper(monkeypatch):
     """Records the audio format it is given, and returns .result or raises it."""
     class Whisper:
+        """Stands in for the transcribe() function."""
+
         def __init__(self):
+            """Answer with "hello" by default."""
             self.result = "hello"
             self.formats = []
 
         def __call__(self, path):
+            """Record the audio format, then answer or raise."""
             with wave.open(path) as audio:
                 self.formats.append((audio.getnchannels(), audio.getframerate(), audio.getnframes() > 1000))
             if isinstance(self.result, Exception):
@@ -37,11 +41,13 @@ def whisper(monkeypatch):
 
 
 def send(client, content: bytes):
+    """Helper: send audio to the transcription route."""
     return client.post("/api/transcribe", files={"audio": ("speech.webm", content, "audio/webm")})
 
 
 @pytest.fixture
 def recording() -> bytes:
+    """A real WAV recording of the word "hello"."""
     with open("tests/assets/hello.wav", "rb") as file:
         return file.read()
 

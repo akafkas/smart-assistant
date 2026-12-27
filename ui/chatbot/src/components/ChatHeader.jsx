@@ -1,6 +1,7 @@
 import { Bot } from 'lucide-react';
 import { motion } from 'framer-motion';
 
+/** Title bar of the conversation. */
 export default function ChatHeader() {
   return (
     <header className="p-4 flex items-center justify-center border-b border-gray-200 bg-white">

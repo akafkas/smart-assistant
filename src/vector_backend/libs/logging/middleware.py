@@ -8,6 +8,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
     """Adds request_id + client_ip (+ user_id if present) to every log line."""
 
     async def dispatch(self, request: Request, call_next):
+        """Handle one request, logging its start, its end, and any unhandled error."""
         # --- bind context ---------------------------------------------
         structlog.contextvars.bind_contextvars(
             request_id=str(uuid.uuid4()),

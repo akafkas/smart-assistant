@@ -35,6 +35,7 @@ FROM_ADDR = os.getenv("FROM_ADDR")
 
 @function_tool(failure_error_function=report_tool_failure)
 def send_email(recipient: str, subject: str, body: str) -> str:
+    """Send an email with the given subject and body to one recipient."""
     if not SMTP_HOST or not FROM_ADDR:
         raise ValueError("Email is not configured. Set SMTP_HOST and FROM_ADDR in .env.")
     logger.info("email_tool_invoked", tool="send_email", recipient=recipient)

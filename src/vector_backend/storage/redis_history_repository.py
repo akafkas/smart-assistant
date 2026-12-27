@@ -17,6 +17,7 @@ from vector_backend.config import settings
 
 @contextmanager
 def _redis_errors():
+    """Helper: raise Redis and connection errors as StorageUnavailableError."""
     try:
         yield
     except (RedisError, OSError) as exc:
@@ -35,24 +36,33 @@ class RedisHistoryRepository(AbstractHistoryRepository):
     """
 
     def __init__(self, redis_client=None):
+        """Use the given client, for example in tests, or the shared one."""
         self.r = redis_client or get_redis()
         self.ttl = settings.redis_history_ttl_seconds
         self.max_len = settings.max_messages_per_thread
 
     def _key(self, user: str, thread: str) -> str:
+        """Helper: key of the message list of a thread."""
         return f"chat:{user}:{thread}"
 
     def _index_key(self, user: str, thread: str) -> str:
+        """Helper: key of the set that lists a thread's other keys."""
         return f"chat_keys:{user}:{thread}"
 
     def _track(self, pipe, user: str, thread: str, key: str) -> None:
-        """Queue commands that expire *key* and register it for reset()."""
+        """Helper: queue commands that expire *key* and register it for reset()."""
         index = self._index_key(user, thread)
         pipe.expire(key, self.ttl)
         pipe.sadd(index, key)
         pipe.expire(index, self.ttl)
 
     async def _assistant_message(self, message_id, user_id, thread_id) -> Dict:
+        """Helper: return the owner record of an answer.
+
+        Raises:
+            TargetNotFoundError: The answer is missing or expired, or belongs to a
+                different user or thread. An owner that is None is not checked.
+        """
         raw = await self.r.get(f"message:{message_id}")
         owner = msgpack.loads(raw) if raw else None
         if (
@@ -66,6 +76,7 @@ class RedisHistoryRepository(AbstractHistoryRepository):
 
     async def append(self, user_id, thread_id, role, content, metadata=None, *,
                      message_id=None):
+        """See AbstractHistoryRepository. Keeps only the newest messages and renews their expiry."""
         message_id = str(uuid.UUID(message_id)) if message_id else str(uuid.uuid4())
         item = {"id": message_id, "ts": time.time(), "role": role, "content": content,
                 "meta": metadata or {}}
@@ -75,6 +86,7 @@ class RedisHistoryRepository(AbstractHistoryRepository):
         owner_key = f"message:{message_id}"
 
         async def write(pipe):
+            """Helper: the transaction. Does nothing if the message is already stored."""
             existing = await pipe.get(owner_key)
             if existing and msgpack.loads(existing) != owner:
                 raise ConflictError("Message ID is already used for a different message")
@@ -93,6 +105,7 @@ class RedisHistoryRepository(AbstractHistoryRepository):
 
     async def get(self, user_id: str, thread_id: str,
                 limit: int | None = None) -> List[Dict]:
+        """See AbstractHistoryRepository. Messages stored before IDs existed have the ID None."""
         if limit is not None and limit <= 0:
             return []
         key = self._key(user_id, thread_id)
@@ -119,12 +132,14 @@ class RedisHistoryRepository(AbstractHistoryRepository):
 
 
     async def reset(self, user_id, thread_id):
+        """See AbstractHistoryRepository. Deletes every key listed for the thread."""
         index = self._index_key(user_id, thread_id)
         with _redis_errors():
             related = await self.r.smembers(index)
             await self.r.delete(self._key(user_id, thread_id), index, *related)
 
     async def list_threads(self, user_id):
+        """See AbstractHistoryRepository. The order is not defined."""
         prefix = f"chat:{user_id}:"
         pattern = re.sub(r"([*?\[\]\\])", r"\\\1", prefix) + "*"
         threads = set()                       # SCAN may return a key twice
@@ -137,6 +152,7 @@ class RedisHistoryRepository(AbstractHistoryRepository):
 
     async def record_tool_call(self, message_id, tool_name, args_json, duration_ms=None, *,
                                tool_call_id=None, user_id=None, thread_id=None):
+        """See AbstractHistoryRepository. Sensitive arguments are redacted first."""
         tool_call_id = str(uuid.UUID(tool_call_id)) if tool_call_id else str(uuid.uuid4())
         key = f"tool_call:{message_id}:{tool_name}"
         call = {"id": tool_call_id, "message_id": message_id, "tool_name": tool_name,
@@ -152,6 +168,7 @@ class RedisHistoryRepository(AbstractHistoryRepository):
 
     async def record_feedback(self, target_id, target_type, feedback_value, tool_name=None, *,
                               tool_call_id=None, user_id=None, thread_id=None):
+        """See AbstractHistoryRepository. The rating expires like the messages."""
         validate_feedback(target_type, feedback_value, tool_name)
         with _redis_errors():
             owner = await self._assistant_message(target_id, user_id, thread_id)
@@ -177,6 +194,7 @@ class RedisHistoryRepository(AbstractHistoryRepository):
                 await pipe.execute()
 
     async def get_feedback(self, message_id, *, user_id=None, thread_id=None):
+        """See AbstractHistoryRepository. Tool calls are sorted by name, then ID."""
         with _redis_errors():
             owner = await self._assistant_message(message_id, user_id, thread_id)
             keys = [k.decode() if isinstance(k, bytes) else k for k in

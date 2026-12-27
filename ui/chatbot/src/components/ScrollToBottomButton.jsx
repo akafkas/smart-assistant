@@ -1,5 +1,11 @@
 import { ArrowDown } from 'lucide-react';
 
+/**
+ * Arrow button above the message box, shown while the user reads earlier messages.
+ * @param {boolean} props.isVisible
+ * @param {boolean} props.hasNewContent - Adds a dot for messages that arrived meanwhile.
+ * @param {() => void} props.onClick
+ */
 export default function ScrollToBottomButton({ isVisible, hasNewContent, onClick }) {
   return (
     <button

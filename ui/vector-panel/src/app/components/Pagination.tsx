@@ -1,6 +1,7 @@
 import { Table } from "@tanstack/react-table";
 import { Chunk } from "../lib/api";
 
+/** Page buttons of the table. Renders nothing if there is only one page. */
 export default function Pagination({ table }: { table: Table<Chunk> }) {
   if (table.getPageCount() <= 1) return null;
 
